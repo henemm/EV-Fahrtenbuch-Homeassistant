@@ -1,234 +1,46 @@
-# Fahrtenbuch - Project Guide
-
-**Project-specific context for Claude Code. See `~/.claude/CLAUDE.md` for global collaboration rules.**
-
----
-
-## Overview
-
-**Fahrtenbuch** is a trip tracking app for Škoda Enyaq (EV) via Home Assistant integration, built with SwiftUI for iOS 17+.
-
-**Features:**
-- Trip start/end tracking (battery% + odometer)
-- Monthly consumption analysis (kWh + costs)
-- Export for billing (business/private trips)
-- Live Activity + Dynamic Island support
-- Siri Shortcuts integration
-- Offline mode for manual battery input
-
-**Current Version:** 1.0.7
-
-**Development Target:**
-- **Xcode 16 / Swift 6**
-- **Minimum Deployment:** iOS 17.0
-- **Testing:** Unit Tests in Tests/
-
----
-
-## Agent OS + OpenSpec Integration
-
-This project uses **Agent OS** for standards and **OpenSpec** for spec-driven development.
-
-### Standards (`.agent-os/standards/`)
-
-All coding standards and lessons learned are in:
-- `global/` - Analysis-First, Scoping Limits, Documentation Rules
-- `swiftui/` - Lifecycle Patterns, Localization, State Management
-- `project/` - Project-specific lessons learned
-
-### Agents (`.agent-os/agents/`)
-
-Specialized agents with injected standards:
-- `bug-investigator.md` - Bug analysis (Analysis-First)
-- `feature-planner.md` - Feature planning (Spec-First)
-- `spec-writer.md` - Automated spec creation from template
-- `spec-validator.md` - Spec quality and completeness checks
-- `localizer.md` - Localization
-- `test-runner.md` - Unit test execution
-
-### Workflows (`.agent-os/workflows/`)
-
-- `bug-fix-workflow.md` - Full bug fix process
-- `feature-workflow.md` - Feature development with OpenSpec
-- `release-workflow.md` - Version bump and deploy
-
-### Feature Specs (`openspec/specs/`)
-
-- `features/` - Feature specifications
-- `integrations/` - Integration specs (Home Assistant)
-
----
-
-## Slash Commands
-
-### Workflow-Phasen (nummeriert)
-
-| Phase | Command | Agent | Purpose |
-|-------|---------|-------|---------|
-| 1 | `/1-analyse [query]` | - | Gruendliche Analyse VOR Code-Aenderungen |
-| 2 | `/2-spec [entity]` | spec-writer | Spec aus Template erstellen |
-| 3 | `/3-validate [name]` | spec-validator | Spec auf Vollstaendigkeit pruefen |
-
-### Task-Commands
-
-| Command | Agent | Purpose |
-|---------|-------|---------|
-| `/bug [desc]` | bug-investigator | Bug analysieren (nutzt intern /1-analyse) |
-| `/feature [name]` | feature-planner | Feature planen (nutzt intern /1-analyse) |
-| `/test` | test-runner | Unit Tests ausfuehren |
-| `/localize` | localizer | Lokalisierung pruefen
-
----
-
-## Bug-Fixing Pflicht
-
-**Bei JEDEM Bug-Fix MUSS der `bug-investigator` Agent verwendet werden:**
-
-- Aufruf: `/bug [Beschreibung]`
-- Der Agent analysiert erst vollstaendig, dann wird (nach Freigabe) gefixt
-- **Ausnahme:** Triviale Typos (1 Zeile, offensichtlich)
-- **Standards:** Siehe `.agent-os/standards/global/analysis-first.md`
-
----
-
-## Dokumentations-Pflicht
-
-**SOFORT aktualisieren wenn Arbeit erledigt ist:**
-
-1. Nach jedem Fix: ACTIVE-todos.md aktualisieren
-2. Nach jedem Test: Ergebnis dokumentieren
-3. Nach Feature: ACTIVE-roadmap.md aktualisieren
-
-**Standards:** Siehe `.agent-os/standards/global/documentation-rules.md`
-
----
-
-## Architecture Overview
-
-```
-iOS App (UI)
-    |
-    v
-Service Layer (Services/)
-    - HomeAssistantService (API client)
-    - KeychainService (Token storage)
-    - PersistenceController (Core Data)
-    |
-    v
-External APIs
-    - Home Assistant Cloud API → Škoda Connect → Enyaq
-```
-
-### Key Design Principles
-
-1. **Offline-First:** Manual battery input when no network
-2. **Privacy:** Token stored in Keychain, no cloud sync
-3. **Data Latency Aware:** Škoda Connect updates only every 5-10 min
-
-### Home Assistant Entities
-
-- `sensor.enyaq_battery_level` - Batteriestand in %
-- `sensor.enyaq_odometer` - Kilometerstand
-
----
-
-## Build Commands
-
-**Build iOS app:**
-```bash
-xcodebuild -project ios/HomeAssistentFahrtenbuch.xcodeproj \
-  -scheme "HomeAssistentFahrtenbuch" \
-  -configuration Debug \
-  -destination 'platform=iOS Simulator,name=iPhone 15 Pro' \
-  build
-```
-
-**Open in Xcode:**
-```bash
-open ios/HomeAssistentFahrtenbuch.xcodeproj
-```
-
-**Create Archive:**
-```bash
-xcodebuild archive \
-  -scheme "HomeAssistentFahrtenbuch" \
-  -configuration Release \
-  -sdk iphoneos \
-  -archivePath "./build/HomeAssistentFahrtenbuch.xcarchive" \
-  CODE_SIGN_STYLE=Automatic \
-  DEVELOPMENT_TEAM=XK87E2B3VR
-```
-
----
-
-## Project Structure
-
-```
-Fahrtenbuch-Enyaq-HomeAssistant/
-├── .agent-os/               # Standards, Agents, Workflows
-├── .claude/commands/        # Slash commands
-├── openspec/                # Feature Specifications
-├── DOCS/                    # Setup guides, specs
-├── prototype/               # Python prototype (validation)
-├── ios/
-│   └── HomeAssistentFahrtenbuch/
-│       ├── Models/          # Core Data + Settings
-│       ├── Services/        # API, Keychain, Persistence
-│       ├── ViewModels/      # Business Logic
-│       ├── Views/           # SwiftUI Views
-│       └── Intents/         # Siri Shortcuts
-└── FahrtenbuchWidget/       # Widget + LiveActivity
-```
-
----
-
-## Core Components
-
-| Component | File | Purpose |
-|-----------|------|---------|
-| HomeAssistantService | Services/ | API client (async/await) |
-| Trip | Models/ | Core Data entity |
-| TripsViewModel | ViewModels/ | Trip tracking logic |
-| FahrtenbuchWidget | FahrtenbuchWidget/ | LiveActivity + Widget |
-
----
-
-## Quick Reference
-
-**Version:** 1.0.7
-
-**Main Schemes:**
-- "HomeAssistentFahrtenbuch" - iOS App
-- "FahrtenbuchWidgetExtension" - Widget
-
-**Key Files:**
-- `Services/HomeAssistantService.swift`
-- `ViewModels/TripsViewModel.swift`
-- `Models/Trip+CoreDataClass.swift`
-
-**Dependencies:**
-- None (pure SwiftUI + system frameworks)
-
----
-
-## Documentation Structure
-
-| Location | Content |
-|----------|---------|
-| `.agent-os/standards/` | Coding standards |
-| `.agent-os/standards/project/` | Project lessons learned |
-| `.agent-os/agents/` | Specialized agents |
-| `.agent-os/workflows/` | Bug fix, feature, release workflows |
-| `openspec/specs/` | Feature specifications |
-| `DOCS/` | Setup guides, release notes |
-
----
-
-## Localization
-
-- **Primary:** German (de)
-- **Files:** Hardcoded strings (single-language app)
-
----
-
-**For global collaboration rules, see `~/.claude/CLAUDE.md`**
+# Fahrtenbuch (EV-Fahrtenbuch-Homeassistant)
+
+iOS-App zum Erfassen von Fahrten mit einem Škoda Enyaq über die Home-Assistant-Integration: Start und Ende mit Batterie und Kilometerstand, Monatsverbrauch (kWh und Kosten), Export für die Abrechnung (geschäftlich und privat), Live Activity mit Dynamic Island, Siri-Kurzbefehle, Offline-Modus mit manueller Batterieeingabe.
+
+<!-- vorlage:rollen -->
+## Rollen und Zusammenarbeit (PO-Vorgabe 2026-12-28, gilt für jede Sitzung, auch Cloud)
+
+**Rollen**
+- **Henning ist Product Owner**, kein Programmierer: er bestimmt Was und Warum, Umfang, Prioritäten und Akzeptanz. Er schaut nie in Git, PRs oder CI.
+- **Claude ist Tech Lead und Entwickler**: entscheidet Wie und Womit selbst, ohne Rückfrage, nach etablierter Praxis und den Entscheidungen dieses Repos (Issues, ADRs, Doku). Keine Abkürzungen, keine Experimente am Live-System, keine eigenmächtige Neuauslegung des Auftrags.
+- **Git ist allein Claudes Sache**: Arbeitskopie, Commit, PR, CI abwarten, Merge, Ausliefern, Issues, ohne Rückfrage und ohne Bericht darüber.
+- **Probleme selbst bis zum Ende lösen**: blockiert ein Mechanismus (Hook, Berechtigung), wird er repariert; nie Arbeit oder ein Befehl an Henning.
+- **Gefragt wird nur nach dem Produkt** (Richtung, Umfang, Gestaltung, Kosten, Unumkehrbares), über den Leitstand des Projekts; ohne Leitstand Henning per `AskUserQuestion`, mit Kontext vorab und einer begründeten Empfehlung. Freigabewörter gibt es nicht.
+- **Hennings Geräte nur auf sein Wort**: keine Aktion auf seinem iPhone, iPad, Watch oder Mac als Zielgerät (installieren, starten, messen, lesen), bis er wörtlich „jetzt ist ein Test möglich“ schreibt, und dann nur für diesen einen Durchgang. Simulator und eigene Rechner sind frei.
+- **Antworten an Henning** in Alltagssprache: Ergebnis zuerst, dann nur, was er entscheiden muss; keine Git- oder Technikwörter, keine Dateinamen, Nummern oder Befehle.
+- **Aufgaben nur als GitHub-Issues** in diesem Repo; ein Issue schließt erst, wenn es end-to-end erledigt ist.
+
+**Qualität**
+- **Erst verstehen, dann bauen**: Problem in zwei Sätzen, bei Fehlern recherchieren, nachstellen, Ursache mit Codestelle belegen; keine spekulativen Fixes.
+- **Tests beweisen Nutzen**: für Logik und für jede sichtbare Änderung ein Test, der zuerst rot und dann grün ist.
+- **Benutzen statt nur bauen**: vor der Übergabe das Ergebnis so durchspielen, wie Henning es benutzt (App im Simulator, Seite im Browser, Dienst per Aufruf), mit dem Stand, den er bekommt; Beleg ins Issue.
+- **Klein und sauber**: höchstens 4–5 Dateien und ±250 Zeilen App-Code je Änderung (Testcode zählt nicht), darüber aufteilen; keine Seiteneffekte, kein Nebenbei-Umbau, keine neue Abhängigkeit ohne Hennings Ja.
+- **Sichtbare Umgestaltung erst als Entwurf**: vor dem Bauen „Heute“ neben „Entwurf“ (hell, mit mindestens einer Alternative) zur Auswahl über den Leitstand, außer das Bedienkonzept (`~/.claude/pwa-standard.md`) regelt es schon; gewählte Variante und neue Texte wörtlich ins Issue.
+- **Zweiter Prüfblick bei echtem Risiko** (Daten, Sicherheit, Geld, schwer Umkehrbares): Gegenprüfung durch einen frischen Teilagenten vor dem Merge.
+- **Fertig** heißt: Build und alle Tests grün, CI grün vor dem Merge, Durchlauf belegt, Doku und Issue aktuell, ausgeliefert und dort eingeschaltet, wo Henning es benutzt.
+
+**Ablauf je Ticket** (ohne Phasen)
+1. Ticket lesen (`gh issue view <N> --json …`), dazu laufende Sitzungen und offene PRs; Belegtes nicht anfassen.
+2. Am Issue eintragen, eigene Arbeitskopie anlegen.
+3. Bauen, testen, benutzen wie oben.
+4. Ausliefern per PR mit `Closes #<N>`, CI abwarten, Merge.
+5. Issue schließen, eigene Reste wegräumen, Ergebnis in Alltagssprache melden.
+<!-- /vorlage:rollen -->
+
+## Projekt
+- **Technik:** SwiftUI, Core Data, Xcode 16 / Swift 6, Mindest-iOS 17.0, keine Fremdabhängigkeiten. Aktuelle Version 1.0.7. Sprache der App: nur Deutsch (Texte fest im Code).
+- **Bauen:** `xcodebuild -project ios/HomeAssistentFahrtenbuch.xcodeproj -scheme "HomeAssistentFahrtenbuch" -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 15 Pro' build`. Schemes: „HomeAssistentFahrtenbuch“ (App), „FahrtenbuchWidgetExtension“ (Widget). Unit-Tests liegen in `Tests/`.
+- **Archiv für TestFlight:** `xcodebuild archive -scheme "HomeAssistentFahrtenbuch" -configuration Release -sdk iphoneos -archivePath ./build/HomeAssistentFahrtenbuch.xcarchive CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=XK87E2B3VR`.
+- **Aufbau:** `ios/HomeAssistentFahrtenbuch/` mit `Models/` (Core Data, Einstellungen), `Services/` (HomeAssistantService, KeychainService, PersistenceController), `ViewModels/` (TripsViewModel), `Views/`, `Intents/` (Siri); `FahrtenbuchWidget/` (Widget und Live Activity); `prototype/` (Python-Prototyp); `DOCS/` (Anleitungen, Release-Notes); `openspec/specs/` (Feature- und Integrations-Specs); `.agent-os/standards/` (Coding-Standards und Lessons Learned).
+- **Datenquelle:** Home Assistant Cloud API → Škoda Connect → Enyaq; Entitäten `sensor.enyaq_battery_level` (Batterie in %) und `sensor.enyaq_odometer` (Kilometerstand).
+
+## Verbote und Besonderheiten
+- **Offline zuerst:** ohne Netz muss die Batterie manuell eingebbar bleiben.
+- **Datenschutz:** das Token liegt nur im Keychain, keine Cloud-Synchronisierung.
+- **Škoda Connect aktualisiert nur alle 5 bis 10 Minuten:** Anzeige und Logik müssen diese Verzögerung tragen.
+- **Lessons Learned** stehen in `.agent-os/standards/project/`; vor Arbeit an Lifecycle, Lokalisierung oder State Management die Standards unter `.agent-os/standards/swiftui/` lesen.
